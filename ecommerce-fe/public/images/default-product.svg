@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300" role="img" aria-label="Chưa có hình ảnh sản phẩm">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef2ff" />
+      <stop offset="100%" stop-color="#f1f5f9" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)" />
+  <circle cx="200" cy="136" r="64" fill="#e0e7ff" opacity="0.7" />
+  <g fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(152 88)">
+    <path d="M48 8 10 28v40l38 20 38-20V28L48 8Z" fill="#ffffff" />
+    <path d="M10 28 48 48l38-20" />
+    <path d="M48 48v40" />
+    <path d="M29 18l38 20" opacity="0.55" />
+  </g>
+  <text x="200" y="218" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#475569">
+    Chưa có hình ảnh
+  </text>
+  <text x="200" y="238" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94a3b8">
+    E-Commerce Core
+  </text>
+</svg>
