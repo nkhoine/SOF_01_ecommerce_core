@@ -1,0 +1,17 @@
+# Chặn liệt kê thư mục và vô hiệu hóa thực thi script trong thư mục upload
+Options -Indexes -ExecCGI
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+<FilesMatch "\.(?i:php|phtml|php[3-8]|phar|htaccess|htpasswd|sh|pl|py|cgi)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

@@ -1,0 +1,394 @@
+openapi: 3.0.3
+info:
+  title: E-Commerce Core API (Order, Inventory, Checkout, Payment & 3PL)
+  version: 1.0.0
+  description: Đặc tả OpenAPI 3.0.3 cho Backend PHP (ecommerce_core).
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+    description: Local Development
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    WebhookSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CorrelationIdHeader:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ResponseMeta:
+      type: object
+      required: [correlation_id, timestamp]
+      properties:
+        correlation_id: { type: string }
+        timestamp: { type: string, format: date-time }
+        idempotency_replayed: { type: boolean }
+        pagination:
+          type: object
+          properties:
+            page: { type: integer }
+            page_size: { type: integer }
+            total_items: { type: integer }
+            total_pages: { type: integer }
+    ErrorEnvelope:
+      type: object
+      required: [success, error, meta]
+      properties:
+        success: { type: boolean, enum: [false] }
+        error:
+          type: object
+          required: [code, message, ui_action]
+          properties:
+            code: { type: string }
+            exception_ref: { type: string, nullable: true }
+            message: { type: string }
+            ui_action: { type: string }
+            details: { type: object }
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    ShippingAddress:
+      type: object
+      required: [recipient_name, phone, province_code, district_code, ward_code, street_address]
+      properties:
+        recipient_name: { type: string }
+        phone: { type: string, example: "0909123456" }
+        province_code: { type: string, example: "79" }
+        district_code: { type: string, example: "764" }
+        ward_code: { type: string, example: "26881" }
+        street_address: { type: string }
+    CreateOrderRequest:
+      type: object
+      required: [items, shipping_address, carrier_code, payment_method, expected_total_amount]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [sku_id, quantity]
+            properties:
+              sku_id: { type: integer }
+              quantity: { type: integer, minimum: 1 }
+              client_unit_price: { type: integer, minimum: 0 }
+        shipping_address:
+          $ref: '#/components/schemas/ShippingAddress'
+        carrier_code: { type: string, enum: [GHN, GHTK, VIETTEL_POST, JT] }
+        payment_method: { type: string, enum: [COD, VNPAY, MOMO, ZALOPAY, CARD] }
+        order_voucher_code: { type: string, nullable: true }
+        shipping_voucher_code: { type: string, nullable: true }
+        expected_total_amount: { type: integer, minimum: 0 }
+        pricing_token: { type: string, nullable: true }
+        note: { type: string, maxLength: 500, nullable: true }
+paths:
+  /health:
+    get:
+      summary: Health check DB & Redis
+      responses:
+        '200': { description: OK }
+  /auth/login:
+    post:
+      summary: Đăng nhập lấy JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Trả access_token và user }
+        '401': { description: Sai thông tin đăng nhập hoặc tài khoản khóa }
+  /auth/me:
+    get:
+      summary: Lấy thông tin người dùng hiện tại
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /products:
+    get:
+      summary: Danh sách sản phẩm ACTIVE (phân trang, lọc category/keyword)
+      responses:
+        '200': { description: OK }
+  /products/{id}:
+    get:
+      summary: Chi tiết sản phẩm theo id hoặc slug kèm SKUs và tồn khả dụng
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '404': { description: Không tìm thấy }
+  /cart:
+    get:
+      summary: Lấy giỏ hàng
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /cart/items:
+    post:
+      summary: Thêm SKU vào giỏ hàng
+      security: [{ BearerAuth: [] }]
+      responses:
+        '201': { description: Đã thêm }
+        '409': { description: Hết hàng hoặc SKU ngừng bán }
+  /cart/items/{cart_item_id}:
+    patch:
+      summary: Cập nhật số lượng item trong giỏ
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: cart_item_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+    delete:
+      summary: Xóa item khỏi giỏ
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: cart_item_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+  /checkout/validate:
+    post:
+      summary: Kiểm tra SKU, giá và quyền COD trước checkout
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: Hợp lệ }
+        '409': { description: EX-01 hết hàng hoặc ERR_SKU_UNAVAILABLE }
+  /vouchers/available:
+    get:
+      summary: Danh sách voucher khả dụng kèm trạng thái đủ điều kiện
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_merchandise_amount, in: query, required: true, schema: { type: integer } }
+        - { name: sku_ids, in: query, required: false, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+  /checkout/preview:
+    post:
+      summary: Tính phí ship, áp voucher và trả pricing_token
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '422': { description: Vi phạm điều kiện voucher }
+  /orders:
+    get:
+      summary: Danh sách đơn hàng (phân trang & lọc)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      summary: Khởi tạo đơn hàng nguyên tử
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrderRequest' }
+      responses:
+        '201': { description: Tạo đơn mới thành công }
+        '200': { description: Replay kết quả cũ (idempotency_replayed=true) }
+        '409': { description: EX-01 / EX-05 / EX-06 }
+        '422': { description: Lỗi voucher hoặc hạn mức COD }
+  /orders/{order_code}:
+    get:
+      summary: Chi tiết đơn hàng
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '403': { description: Không đủ quyền }
+  /orders/{order_code}/cancel:
+    post:
+      summary: Hủy đơn trực tiếp (200) hoặc gửi yêu cầu chờ kho duyệt (202)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      responses:
+        '200': { description: Hủy trực tiếp thành công }
+        '202': { description: Yêu cầu hủy đang chờ duyệt }
+  /orders/{order_code}/confirm-received:
+    post:
+      summary: Khách xác nhận đã nhận hàng (DELIVERED -> COMPLETED)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+  /orders/{order_code}/payments/retry:
+    post:
+      summary: Tạo lại payment_url khi đơn còn hạn 15 phút
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '422': { description: EX-02 quá hạn thanh toán }
+  /orders/{order_code}/payment-status:
+    get:
+      summary: Polling trạng thái thanh toán (BR-05, EX-03)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+  /webhooks/payments/{provider}:
+    post:
+      summary: Webhook/IPN từ cổng thanh toán (HMAC-SHA256)
+      security: [{ WebhookSignature: [] }]
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Xác nhận }
+        '401': { description: Sai chữ ký }
+  /webhooks/shipping/{carrier}:
+    post:
+      summary: Webhook trạng thái vận chuyển 3PL (HMAC-SHA256)
+      security: [{ WebhookSignature: [] }]
+      parameters:
+        - { name: carrier, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Xác nhận }
+        '401': { description: Sai chữ ký }
+  /admin/orders/{order_code}/refunds:
+    post:
+      summary: ADMIN khởi tạo hoàn tiền thủ công
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      responses:
+        '201': { description: Đã tạo hoàn tiền }
+  /admin/products:
+    get:
+      summary: Danh sách toàn bộ sản phẩm (kèm SKU & tồn kho) cho ADMIN/SELLER
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      summary: Tạo sản phẩm mới kèm SKU đầu tiên
+      security: [{ BearerAuth: [] }]
+      responses:
+        '201': { description: Tạo thành công }
+        '409': { description: Trùng slug hoặc sku_code }
+  /admin/products/{product_id}:
+    get:
+      summary: Chi tiết sản phẩm quản trị
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: product_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+    patch:
+      summary: Cập nhật thông tin sản phẩm
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: product_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+    delete:
+      summary: Xóa mềm sản phẩm (DISCONTINUED)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: product_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Đã chuyển DISCONTINUED }
+  /admin/products/{product_id}/skus:
+    post:
+      summary: Thêm SKU mới cho sản phẩm
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: product_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '201': { description: Tạo thành công }
+  /admin/skus/{sku_id}:
+    patch:
+      summary: Cập nhật SKU (giá, biến thể, cân nặng, on_hand, status)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: sku_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '409': { description: Trùng sku_code hoặc on_hand < reserved }
+    delete:
+      summary: Xóa mềm SKU (DISCONTINUED)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: sku_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Đã chuyển DISCONTINUED }
+  /admin/skus/{sku_id}/image:
+    post:
+      summary: ADMIN / SELLER tải ảnh đại diện cho SKU (multipart/form-data, field image)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: sku_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200': { description: Upload thành công và cập nhật thumbnail_url }
+        '400': { description: File không hợp lệ, sai MIME hoặc vượt quá 2MB }
+        '403': { description: Chỉ ADMIN hoặc SELLER được phép }
+        '404': { description: Không tìm thấy SKU }
+  /wms/orders:
+    get:
+      summary: Danh sách đơn cho màn hình Kho
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /wms/orders/{order_code}/confirm:
+    post:
+      summary: Kho xác nhận đủ hàng và tạo vận đơn 3PL
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      responses:
+        '200': { description: OK }
+  /wms/orders/{order_code}/cancel-requests/decision:
+    post:
+      summary: Kho duyệt/từ chối yêu cầu hủy đơn
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+  /wms/orders/{order_code}/confirm-return-stock:
+    post:
+      summary: Kho xác nhận nhập hoàn hàng (EX-07)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: order_code, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      responses:
+        '200': { description: OK }

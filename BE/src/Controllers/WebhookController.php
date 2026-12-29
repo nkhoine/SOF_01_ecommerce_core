@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\JsonResponse;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Validator;
+use App\Services\FulfillmentService;
+use App\Services\PaymentService;
+
+final class WebhookController
+{
+    public function __construct(
+        private readonly PaymentService $payments = new PaymentService(),
+        private readonly FulfillmentService $fulfillment = new FulfillmentService(),
+    ) {}
+
+    public function payment(Request $request, array $params): JsonResponse
+    {
+        $provider = strtoupper((string)($params['provider'] ?? ''));
+
+        // Adapter chuẩn hóa payload (hỗ trợ cả canonical lẫn dạng thô VNPay vnp_*)
+        $canonical = $this->normalizePaymentPayload($provider, $request->body);
+
+        (new Validator())
+            ->required($canonical, 'order_code')
+            ->required($canonical, 'status')
+            ->throwIfInvalid('Webhook payload thanh toán thiếu trường bắt buộc.');
+
+        $result = $this->payments->handlePaymentWebhook($provider, $canonical, $request->body, $request->correlationId);
+
+        // Nếu payload là dạng thô của VNPay (có vnp_ResponseCode) → trả định dạng RspCode đặc thù của VNPay
+        if (isset($request->body['vnp_ResponseCode'])) {
+            return Response::raw([
+                'RspCode' => '00',
+                'Message' => 'Confirm Success',
+            ], 200);
+        }
+
+        return Response::success($result, 200, $request->correlationId);
+    }
+
+    public function shipping(Request $request, array $params): JsonResponse
+    {
+        $carrier = strtoupper((string)($params['carrier'] ?? ''));
+
+        (new Validator())
+            ->required($request->body, 'order_code')
+            ->enum($request->body, 'event_type', ['PICKED_UP', 'IN_TRANSIT', 'DELIVERY_FAILED', 'DELIVERED', 'RETURNED'], true)
+            ->throwIfInvalid('Webhook payload vận chuyển không hợp lệ.');
+
+        $result = $this->fulfillment->handleShippingWebhook($carrier, $request->body, $request->correlationId);
+        return Response::success($result, 200, $request->correlationId);
+    }
+
+    private function normalizePaymentPayload(string $provider, array $body): array
+    {
+        if (isset($body['vnp_ResponseCode'])) {
+            return [
+                'provider'         => $provider,
+                'merchant_txn_ref' => (string)($body['vnp_TxnRef'] ?? ''),
+                'provider_txn_ref' => (string)($body['vnp_TransactionNo'] ?? ''),
+                'order_code'       => (string)($body['order_code'] ?? ''),
+                'amount'           => isset($body['vnp_Amount']) ? (int)bcdiv((string)$body['vnp_Amount'], '100', 0) : 0,
+                'txn_type'         => 'CHARGE',
+                'status'           => ((string)$body['vnp_ResponseCode'] === '00') ? 'SUCCESS' : 'FAILED',
+                'paid_at'          => $body['paid_at'] ?? null,
+            ];
+        }
+
+        return [
+            'provider'         => $provider,
+            'merchant_txn_ref' => (string)($body['merchant_txn_ref'] ?? ''),
+            'provider_txn_ref' => (string)($body['provider_txn_ref'] ?? ''),
+            'order_code'       => (string)($body['order_code'] ?? ''),
+            'amount'           => $body['amount'] ?? 0,
+            'txn_type'         => (string)($body['txn_type'] ?? 'CHARGE'),
+            'status'           => (string)($body['status'] ?? ''),
+            'paid_at'          => $body['paid_at'] ?? null,
+        ];
+    }
+}

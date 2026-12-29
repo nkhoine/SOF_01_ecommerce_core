@@ -1,0 +1,3 @@
+# Bỏ qua ảnh upload của người dùng nhưng giữ lại thư mục
+/public/uploads/skus/*
+!/public/uploads/skus/.gitkeep

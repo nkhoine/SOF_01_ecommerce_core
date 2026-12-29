@@ -1,0 +1,16 @@
+{
+  "name": "ecommerce/core-be",
+  "description": "E-Commerce Core REST API",
+  "type": "project",
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "require": {
+    "php": ">=8.2",
+    "vlucas/phpdotenv": "^5.8",
+    "firebase/php-jwt": "^7.3",
+    "predis/predis": "^3.8"
+  }
+}
