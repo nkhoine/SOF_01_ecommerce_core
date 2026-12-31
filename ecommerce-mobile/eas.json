@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://YOUR_VPS_IP"
+        "EXPO_PUBLIC_API_URL": "http://103.82.193.123"
       }
     },
     "production": {

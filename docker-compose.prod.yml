@@ -44,7 +44,7 @@ services:
     container_name: ecom_fe
     restart: unless-stopped
     environment:
-      BE_API_BASE_URL: http://nginx/api/v1
+      BE_API_BASE_URL: http://nginx
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     depends_on:
       - be
