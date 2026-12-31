@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\JsonResponse;
 use App\Core\Request;
 use App\Core\Response;
+use App\Repositories\CategoryRepository;
 use App\Repositories\ProductRepository;
 use App\Support\ErrorCatalog;
 use App\Support\Money;
@@ -14,6 +15,7 @@ final class ProductController
 {
     public function __construct(
         private readonly ProductRepository $products = new ProductRepository(),
+        private readonly CategoryRepository $categories = new CategoryRepository(),
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -53,7 +55,47 @@ final class ProductController
 
     public function categories(Request $request): JsonResponse
     {
-        $items = $this->products->listDistinctCategories(true);
+        $rows = $this->categories->listActive();
+        $items = array_map(static fn(array $c): string => (string)$c['name'], $rows);
+        return Response::success(['items' => $items], 200, $request->correlationId);
+    }
+
+    public function related(Request $request, array $params): JsonResponse
+    {
+        $slugOrId = (string)($params['id'] ?? '');
+        $limit = $request->queryInt('limit', 4, 1, 12);
+
+        $product = $this->products->findActiveBySlugOrId($slugOrId);
+        if ($product === null) {
+            throw ErrorCatalog::notFound('Không tìm thấy sản phẩm.');
+        }
+
+        $currentMinPrice = 0;
+        if (!empty($product['skus'])) {
+            $prices = array_map(static fn(array $s): int => Money::toInt((string)$s['sale_price']), $product['skus']);
+            $currentMinPrice = min($prices);
+        }
+
+        $rows = $this->products->findRelated(
+            (int)$product['product_id'],
+            $product['category_name'] !== null ? (string)$product['category_name'] : null,
+            (string)$product['product_name'],
+            $currentMinPrice,
+            $limit
+        );
+
+        $items = array_map(static fn(array $p): array => [
+            'product_id'            => (int)$p['product_id'],
+            'product_name'          => (string)$p['product_name'],
+            'slug'                  => (string)$p['slug'],
+            'category_name'         => $p['category_name'],
+            'description'           => $p['description'],
+            'min_sale_price'        => $p['min_sale_price'] !== null ? Money::toInt((string)$p['min_sale_price']) : 0,
+            'max_sale_price'        => $p['max_sale_price'] !== null ? Money::toInt((string)$p['max_sale_price']) : 0,
+            'thumbnail_url'         => $p['thumbnail_url'],
+            'total_available_stock' => max(0, (int)$p['total_available_stock']),
+        ], $rows);
+
         return Response::success(['items' => $items], 200, $request->correlationId);
     }
 

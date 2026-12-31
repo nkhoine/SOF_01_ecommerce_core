@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Core\ApiException;
 use App\Core\Database;
 use App\Core\Validator;
+use App\Repositories\CategoryRepository;
 use App\Repositories\ProductRepository;
 use App\Support\ErrorCatalog;
 use App\Support\Money;
@@ -18,6 +19,7 @@ final class ProductAdminService
 
     public function __construct(
         private readonly ProductRepository $products = new ProductRepository(),
+        private readonly CategoryRepository $categories = new CategoryRepository(),
     ) {}
 
     public function listProducts(string $keyword, string $category, string $status, int $page, int $pageSize): array
@@ -67,6 +69,16 @@ final class ProductAdminService
         $category = isset($payload['category_name']) && trim((string)$payload['category_name']) !== ''
             ? trim((string)$payload['category_name'])
             : null;
+        $categoryId = null;
+        if (array_key_exists('category_id', $payload) && $payload['category_id'] !== null && $payload['category_id'] !== '') {
+            $cid = (int)$payload['category_id'];
+            $catRow = $cid > 0 ? $this->categories->findById($cid) : null;
+            if ($catRow === null) {
+                throw ErrorCatalog::validation('Danh mục không tồn tại.', ['category_id' => 'category_id không hợp lệ.']);
+            }
+            $categoryId = $cid;
+            $category = (string)$catRow['name'];
+        }
         $description = isset($payload['description']) && trim((string)$payload['description']) !== ''
             ? trim((string)$payload['description'])
             : null;
@@ -93,7 +105,7 @@ final class ProductAdminService
 
         try {
             $productId = Database::transaction(function (PDO $pdo) use (
-                $productName, $rawSlug, $category, $description, $status, $skusInput
+                $productName, $rawSlug, $category, $categoryId, $description, $status, $skusInput
             ): int {
                 if ($rawSlug !== '') {
                     $slug = $this->slugify($rawSlug);
@@ -108,6 +120,7 @@ final class ProductAdminService
                     'product_name'  => $productName,
                     'slug'          => $slug,
                     'category_name' => $category,
+                    'category_id'   => $categoryId,
                     'description'   => $description,
                     'status'        => $status,
                 ]);
@@ -163,7 +176,20 @@ final class ProductAdminService
             }
             $fields['product_name'] = $name;
         }
-        if (array_key_exists('category_name', $payload)) {
+        if (array_key_exists('category_id', $payload)) {
+            if ($payload['category_id'] === null || $payload['category_id'] === '') {
+                $fields['category_id'] = null;
+                $fields['category_name'] = null;
+            } else {
+                $cid = (int)$payload['category_id'];
+                $catRow = $cid > 0 ? $this->categories->findById($cid) : null;
+                if ($catRow === null) {
+                    throw ErrorCatalog::validation('Danh mục không tồn tại.', ['category_id' => 'category_id không hợp lệ.']);
+                }
+                $fields['category_id'] = $cid;
+                $fields['category_name'] = (string)$catRow['name'];
+            }
+        } elseif (array_key_exists('category_name', $payload)) {
             $cat = $payload['category_name'] !== null ? trim((string)$payload['category_name']) : '';
             $fields['category_name'] = $cat !== '' ? $cat : null;
         }
@@ -469,6 +495,7 @@ final class ProductAdminService
             'product_id'    => (int)$p['product_id'],
             'product_name'  => (string)$p['product_name'],
             'slug'          => (string)$p['slug'],
+            'category_id'   => isset($p['category_id']) && $p['category_id'] !== null ? (int)$p['category_id'] : null,
             'category_name' => $p['category_name'],
             'description'   => $p['description'],
             'status'        => (string)$p['status'],

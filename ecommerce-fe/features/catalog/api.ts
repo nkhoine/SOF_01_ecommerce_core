@@ -20,6 +20,12 @@ export function getProductDetail(slugOrId: string) {
   return apiFetch<ProductDetail>(`/products/${encodeURIComponent(slugOrId)}`);
 }
 
+export function getRelatedProducts(productIdOrSlug: string | number, limit = 4) {
+  return apiFetch<{ items: ProductListItem[] }>(
+    `/products/${encodeURIComponent(String(productIdOrSlug))}/related?limit=${limit}`
+  );
+}
+
 export function listCategories() {
   return apiFetch<{ items: string[] }>('/products/categories');
 }

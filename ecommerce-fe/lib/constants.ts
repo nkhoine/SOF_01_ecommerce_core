@@ -85,14 +85,14 @@ export const PAYMENT_STATUS_META: Record<PaymentStatus, { label: string; classNa
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  VNPAY: 'VNPay QR / Ngân hàng',
+  VNPAY: 'Chuyển khoản ngân hàng (VietQR / SePay)',
   MOMO: 'Ví MoMo',
   ZALOPAY: 'Ví ZaloPay',
   CARD: 'Thẻ nội địa / Quốc tế',
   COD: 'Thanh toán khi nhận hàng (COD)',
 };
 
-export const ONLINE_PAYMENT_METHODS: OnlinePaymentMethod[] = ['VNPAY', 'MOMO', 'ZALOPAY', 'CARD'];
+export const ONLINE_PAYMENT_METHODS: OnlinePaymentMethod[] = ['VNPAY'];
 
 export const CARRIER_OPTIONS: Array<{ code: CarrierCode; name: string; desc: string }> = [
   { code: 'GHN', name: 'GHN', desc: 'Giao hàng tiêu chuẩn' },

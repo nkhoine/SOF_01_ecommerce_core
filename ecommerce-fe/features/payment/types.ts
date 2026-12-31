@@ -13,16 +13,27 @@ export interface PaymentStatusResponse {
   reconciliation_note: string | null;
 }
 
+export interface PaymentQrInfo {
+  bank_code: string;
+  account_number: string;
+  account_name: string;
+  amount: number;
+  content: string;
+}
+
+export interface PaymentAction {
+  type: 'REDIRECT_URL' | 'VIETQR';
+  provider: string;
+  merchant_txn_ref: string;
+  payment_url: string;
+  qr_info?: PaymentQrInfo;
+}
+
 export interface RetryPaymentResponse {
   order_code: string;
   order_status: OrderStatus;
   payment_method: OnlinePaymentMethod;
   total_amount: number;
   payment_expires_at: string | null;
-  payment_action: {
-    type: 'REDIRECT_URL';
-    provider: string;
-    merchant_txn_ref: string;
-    payment_url: string;
-  };
+  payment_action: PaymentAction;
 }

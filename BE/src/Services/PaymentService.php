@@ -6,8 +6,9 @@ namespace App\Services;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\RedisClient;
-use App\Gateways\MockPaymentGateway;
+use App\Gateways\PaymentGatewayFactory;
 use App\Gateways\PaymentGatewayInterface;
+use App\Gateways\SePayGateway;
 use App\Repositories\InventoryRepository;
 use App\Repositories\OrderRepository;
 use App\Repositories\PaymentTransactionRepository;
@@ -30,8 +31,13 @@ final class PaymentService
         private readonly VoucherRepository $vouchers = new VoucherRepository(),
         private readonly OrderStateMachine $stateMachine = new OrderStateMachine(),
         private readonly RefundService $refunds = new RefundService(),
-        private readonly PaymentGatewayInterface $gateway = new MockPaymentGateway(),
+        private readonly ?PaymentGatewayInterface $gateway = null,
     ) {}
+
+    private function gateway(string $provider = ''): PaymentGatewayInterface
+    {
+        return $this->gateway ?? PaymentGatewayFactory::make($provider);
+    }
 
     /**
      * Tạo bản ghi CHARGE PENDING và trả payment_action cho đơn Online.
@@ -56,7 +62,24 @@ final class PaymentService
         ]);
 
         $returnUrl = Config::get('PAYMENT_RETURN_URL', 'http://localhost:3000/checkout/return');
-        $paymentUrl = $this->gateway->createPaymentUrl($provider, $merchantTxnRef, $orderCode, $amount, $returnUrl);
+        $gateway = $this->gateway($provider);
+        $paymentUrl = $gateway->createPaymentUrl($provider, $merchantTxnRef, $orderCode, $amount, $returnUrl);
+
+        if ($gateway instanceof SePayGateway) {
+            return [
+                'type'             => 'VIETQR',
+                'provider'         => 'SEPAY',
+                'merchant_txn_ref' => $merchantTxnRef,
+                'payment_url'      => $paymentUrl,
+                'qr_info'          => [
+                    'bank_code'      => Config::get('SEPAY_BANK_CODE', ''),
+                    'account_number' => Config::get('SEPAY_ACCOUNT_NUMBER', ''),
+                    'account_name'   => Config::get('SEPAY_ACCOUNT_NAME', ''),
+                    'amount'         => $amount,
+                    'content'        => $orderCode,
+                ],
+            ];
+        }
 
         return [
             'type'             => 'REDIRECT_URL',
@@ -136,7 +159,7 @@ final class PaymentService
             if ($latestPending !== null && (time() - strtotime((string)$latestPending['created_at'])) >= 10) {
                 $cacheKey = "pay_query:{$orderCode}";
                 if (RedisClient::setNx($cacheKey, '1', 5) !== false) {
-                    $gw = $this->gateway->queryTransaction(
+                    $gw = $this->gateway((string)$latestPending['provider'])->queryTransaction(
                         (string)$latestPending['provider'],
                         (string)$latestPending['merchant_txn_ref'],
                         Money::toInt((string)$latestPending['amount'])

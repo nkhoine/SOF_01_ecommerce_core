@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Lock, Search, ShieldCheck, Unlock } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { apiFetch } from '@/lib/http';
 import type { ApiPagination } from '@/lib/api-types';
 import { useToast } from '@/components/ToastProvider';
@@ -20,6 +21,7 @@ interface AdminUserRow {
 }
 
 export function UserManager() {
+  const { user: currentUser } = useAuth();
   const toast = useToast();
   const [role, setRole] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -139,9 +141,26 @@ export function UserManager() {
                         </p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                          {u.role}
-                        </span>
+                        <select
+                          value={u.role}
+                          disabled={busy || currentUser?.user_id === u.user_id}
+                          title={
+                            currentUser?.user_id === u.user_id
+                              ? 'Không thể tự đổi vai trò của chính mình'
+                              : 'Chọn vai trò'
+                          }
+                          onChange={(e) => {
+                            const nextRole = e.target.value;
+                            if (nextRole === u.role) return;
+                            void updateUser(u, { role: nextRole }, `Đã đổi vai trò thành ${nextRole}`);
+                          }}
+                          className="h-7 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700 focus:border-indigo-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                          <option value="BUYER">BUYER</option>
+                          <option value="WAREHOUSE">WAREHOUSE</option>
+                          <option value="SELLER">SELLER</option>
+                          <option value="ADMIN">ADMIN</option>
+                        </select>
                       </td>
                       <td className="px-4 py-3 text-center font-mono">
                         <span className={u.failed_delivery_count >= 3 ? 'font-bold text-rose-600' : 'text-slate-700'}>

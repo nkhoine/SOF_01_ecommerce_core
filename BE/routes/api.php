@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\AdminCategoryController;
 use App\Controllers\AdminProductController;
 use App\Controllers\AdminRefundController;
 use App\Controllers\AdminUserController;
@@ -50,6 +51,7 @@ $payCtrl     = new PaymentController();
 $webhookCtrl = new WebhookController();
 $wmsCtrl     = new WmsController();
 $refundCtrl    = new AdminRefundController();
+$adminCatCtrl  = new AdminCategoryController();
 $adminProdCtrl = new AdminProductController();
 $adminVouchCtrl = new AdminVoucherController();
 $adminUserCtrl = new AdminUserController();
@@ -57,7 +59,7 @@ $adminUserCtrl = new AdminUserController();
 $router->group('/api/v1', function (Router $r) use (
     $authMw, $idemMw, $buyerOnly, $wmsRoles, $whAdmin, $sellerAdmin, $adminOnly,
     $authCtrl, $prodCtrl, $skuImgCtrl, $cartCtrl, $chkCtrl, $voucherCtrl,
-    $orderCtrl, $payCtrl, $webhookCtrl, $wmsCtrl, $refundCtrl, $adminProdCtrl,
+    $orderCtrl, $payCtrl, $webhookCtrl, $wmsCtrl, $refundCtrl, $adminCatCtrl, $adminProdCtrl,
     $adminVouchCtrl, $adminUserCtrl
 ): void {
     // Health check
@@ -81,6 +83,7 @@ $router->group('/api/v1', function (Router $r) use (
     // Catalog (public)
     $r->add('GET', '/products', [$prodCtrl, 'index']);
     $r->add('GET', '/products/categories', [$prodCtrl, 'categories']);
+    $r->add('GET', '/products/{id}/related', [$prodCtrl, 'related']);
     $r->add('GET', '/products/{id}', [$prodCtrl, 'show']);
 
     // Cart & Checkout (BUYER)
@@ -104,12 +107,17 @@ $router->group('/api/v1', function (Router $r) use (
     $r->add('POST', '/orders/{order_code}/payments/retry', [$payCtrl, 'retry'], [$authMw, $buyerOnly]);
     $r->add('GET', '/orders/{order_code}/payment-status', [$payCtrl, 'status'], [$authMw, $buyerOnly]);
 
-    // Webhooks (Server-to-Server, HMAC-SHA256)
+    // Webhooks (Server-to-Server)
+    $r->add('POST', '/webhooks/payments/sepay', [$webhookCtrl, 'sepay']);
     $r->add('POST', '/webhooks/payments/{provider}', [$webhookCtrl, 'payment'], [WebhookSignatureMiddleware::verify('provider')]);
     $r->add('POST', '/webhooks/shipping/{carrier}', [$webhookCtrl, 'shipping'], [WebhookSignatureMiddleware::verify('carrier')]);
 
     // Admin / Seller
     $r->add('POST', '/admin/orders/{order_code}/refunds', [$refundCtrl, 'store'], [$authMw, $adminOnly, $idemMw]);
+    $r->add('GET', '/admin/categories', [$adminCatCtrl, 'index'], [$authMw, $sellerAdmin]);
+    $r->add('POST', '/admin/categories', [$adminCatCtrl, 'store'], [$authMw, $sellerAdmin]);
+    $r->add('PATCH', '/admin/categories/{category_id}', [$adminCatCtrl, 'update'], [$authMw, $sellerAdmin]);
+    $r->add('DELETE', '/admin/categories/{category_id}', [$adminCatCtrl, 'destroy'], [$authMw, $sellerAdmin]);
     $r->add('GET', '/admin/products', [$adminProdCtrl, 'index'], [$authMw, $sellerAdmin]);
     $r->add('GET', '/admin/products/{product_id}', [$adminProdCtrl, 'show'], [$authMw, $sellerAdmin]);
     $r->add('POST', '/admin/products', [$adminProdCtrl, 'store'], [$authMw, $sellerAdmin]);

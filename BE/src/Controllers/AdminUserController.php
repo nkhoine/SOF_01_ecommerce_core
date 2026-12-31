@@ -66,6 +66,20 @@ final class AdminUserController
 
         $b = $request->body;
         $fields = [];
+        if (array_key_exists('role', $b) && $b['role'] !== null && $b['role'] !== '') {
+            $newRole = strtoupper(trim((string)$b['role']));
+            $allowedRoles = ['BUYER', 'WAREHOUSE', 'SELLER', 'ADMIN'];
+            if (!in_array($newRole, $allowedRoles, true)) {
+                throw ErrorCatalog::validation('role không hợp lệ.', [
+                    'role' => 'Chỉ chấp nhận: ' . implode(', ', $allowedRoles),
+                ]);
+            }
+            $currentAdminId = (int)($request->authUser['user_id'] ?? 0);
+            if ($userId === $currentAdminId && $newRole !== (string)$existing['role']) {
+                throw ErrorCatalog::validation('Bạn không thể tự thay đổi vai trò của chính mình.');
+            }
+            $fields['role'] = $newRole;
+        }
         if (array_key_exists('is_active', $b)) {
             $fields['is_active'] = (int)(bool)$b['is_active'];
         }

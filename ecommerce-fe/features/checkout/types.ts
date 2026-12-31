@@ -6,6 +6,8 @@ import type {
   VoucherItem,
 } from '@/lib/api-types';
 
+import type { PaymentAction } from '@/features/payment/types';
+
 export type { AvailableVouchersResponse, VoucherItem };
 
 export interface ValidateItemInput {
@@ -110,10 +112,5 @@ export interface CreateOrderResponse {
   payment_method: PaymentMethod;
   total_amount: number;
   payment_expires_at: string | null;
-  payment_action: {
-    type: 'REDIRECT_URL';
-    provider: string;
-    merchant_txn_ref: string;
-    payment_url: string;
-  } | null;
+  payment_action: PaymentAction | null;
 }

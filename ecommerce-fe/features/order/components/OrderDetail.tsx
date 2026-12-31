@@ -123,6 +123,22 @@ export function OrderDetailView({ orderCode }: { orderCode: string }) {
     try {
       const res = await retryPayment(order.order_code, retryProvider);
       const d = res.data;
+
+      if (d.payment_action.type === 'VIETQR') {
+        const sepayPayload = {
+          order_code: d.order_code,
+          txn_ref: d.payment_action.merchant_txn_ref,
+          provider: d.payment_action.provider,
+          amount: d.total_amount,
+          payment_url: d.payment_action.payment_url,
+          payment_expires_at: d.payment_expires_at,
+          qr_info: d.payment_action.qr_info ?? null,
+        };
+        sessionStorage.setItem(`sepay_payment_${d.order_code}`, JSON.stringify(sepayPayload));
+        router.push(`/checkout/sepay?order_code=${encodeURIComponent(d.order_code)}`);
+        return;
+      }
+
       const qs = new URLSearchParams({
         order_code: d.order_code,
         txn_ref: d.payment_action.merchant_txn_ref,

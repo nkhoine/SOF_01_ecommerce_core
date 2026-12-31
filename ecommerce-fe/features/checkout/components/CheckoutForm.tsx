@@ -56,7 +56,8 @@ const EMPTY_ADDRESS: SavedAddress = {
   street_address: '',
 };
 
-const PAYMENT_METHODS: PaymentMethod[] = ['VNPAY', 'MOMO', 'ZALOPAY', 'CARD', 'COD'];
+const PAYMENT_METHODS: PaymentMethod[] = ['VNPAY', 'COD', 'MOMO', 'ZALOPAY', 'CARD'];
+const COMING_SOON_METHODS: ReadonlySet<PaymentMethod> = new Set(['MOMO', 'ZALOPAY', 'CARD']);
 
 export function CheckoutForm() {
   const router = useRouter();
@@ -294,6 +295,21 @@ export function CheckoutForm() {
 
       if (!data.payment_action) {
         router.push(`/orders/${encodeURIComponent(data.order_code)}`);
+        return;
+      }
+
+      if (data.payment_action.type === 'VIETQR') {
+        const sepayPayload = {
+          order_code: data.order_code,
+          txn_ref: data.payment_action.merchant_txn_ref,
+          provider: data.payment_action.provider,
+          amount: data.total_amount,
+          payment_url: data.payment_action.payment_url,
+          payment_expires_at: data.payment_expires_at,
+          qr_info: data.payment_action.qr_info ?? null,
+        };
+        sessionStorage.setItem(`sepay_payment_${data.order_code}`, JSON.stringify(sepayPayload));
+        router.push(`/checkout/sepay?order_code=${encodeURIComponent(data.order_code)}`);
         return;
       }
 
@@ -797,17 +813,18 @@ export function CheckoutForm() {
 
             <div className="space-y-2">
               {PAYMENT_METHODS.map((pm) => {
-                const disabled = pm === 'COD' && !codAllowed;
+                const comingSoon = COMING_SOON_METHODS.has(pm);
+                const disabled = comingSoon || (pm === 'COD' && !codAllowed);
                 const selected = paymentMethod === pm;
                 return (
                   <label
                     key={pm}
-                    className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition ${
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition ${
                       disabled
                         ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
                         : selected
-                        ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'cursor-pointer border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600'
+                        : 'cursor-pointer border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -823,7 +840,11 @@ export function CheckoutForm() {
                       <span className="font-medium">{PAYMENT_METHOD_LABELS[pm]}</span>
                     </div>
 
-                    {disabled ? (
+                    {comingSoon ? (
+                      <span className="inline-flex items-center rounded bg-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                        Sắp ra mắt
+                      </span>
+                    ) : disabled ? (
                       <span className="inline-flex items-center gap-1 rounded bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800">
                         <ShieldAlert className="h-3 w-3" />
                         {codReason === 'ACCOUNT_COD_BLOCKED'

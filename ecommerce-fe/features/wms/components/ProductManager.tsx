@@ -16,9 +16,11 @@ import {
   createAdminSku,
   deleteAdminProduct,
   deleteAdminSku,
+  listAdminCategories,
   listAdminProducts,
   updateAdminProduct,
   updateAdminSku,
+  type AdminCategory,
   type AdminProduct,
   type AdminSku,
   type CatalogStatus,
@@ -148,10 +150,11 @@ function VariantPairsEditor({
   );
 }
 
-export function ProductManager() {
+export function ProductManager({ onOpenCategories }: { onOpenCategories?: () => void } = {}) {
   const toast = useToast();
 
   const [categoryOptions, setCategoryOptions] = useState<string[]>([...PRODUCT_CATEGORIES]);
+  const [adminCategories, setAdminCategories] = useState<AdminCategory[]>([]);
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [category, setCategory] = useState('Tất cả');
@@ -177,6 +180,12 @@ export function ProductManager() {
         setCategoryOptions(['Tất cả', ...merged]);
       })
       .catch(() => {});
+    listAdminCategories()
+      .then((res) => {
+        if (!active) return;
+        setAdminCategories(res.data.items);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -192,7 +201,7 @@ export function ProductManager() {
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [prodName, setProdName] = useState('');
   const [prodSlug, setProdSlug] = useState('');
-  const [prodCat, setProdCat] = useState('Thời trang nam');
+  const [prodCategoryId, setProdCategoryId] = useState<number | ''>('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodStatus, setProdStatus] = useState<CatalogStatus>('ACTIVE');
   // SKU đầu tiên khi tạo sản phẩm mới
@@ -272,7 +281,7 @@ export function ProductManager() {
     setEditingProduct(null);
     setProdName('');
     setProdSlug('');
-    setProdCat('Thời trang nam');
+    setProdCategoryId(adminCategories[0]?.category_id ?? '');
     setProdDesc('');
     setProdStatus('ACTIVE');
     setInitSkuCode('');
@@ -288,7 +297,7 @@ export function ProductManager() {
     setEditingProduct(p);
     setProdName(p.product_name);
     setProdSlug(p.slug);
-    setProdCat(p.category_name ?? '');
+    setProdCategoryId(p.category_id ?? '');
     setProdDesc(p.description ?? '');
     setProdStatus(p.status);
     setProductModalOpen(true);
@@ -344,7 +353,7 @@ export function ProductManager() {
         await updateAdminProduct(editingProduct.product_id, {
           product_name: prodName.trim(),
           slug: prodSlug.trim() || undefined,
-          category_name: prodCat.trim() || null,
+          category_id: prodCategoryId === '' ? null : Number(prodCategoryId),
           description: prodDesc.trim() || null,
           status: prodStatus,
         });
@@ -353,7 +362,7 @@ export function ProductManager() {
         const res = await createAdminProduct({
           product_name: prodName.trim(),
           slug: prodSlug.trim() || undefined,
-          category_name: prodCat.trim() || null,
+          category_id: prodCategoryId === '' ? null : Number(prodCategoryId),
           description: prodDesc.trim() || null,
           status: prodStatus,
           skus: initSkuCode.trim()
@@ -835,17 +844,33 @@ export function ProductManager() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">Danh mục</label>
-              <input
-                list="ec-categories"
-                value={prodCat}
-                onChange={(e) => setProdCat(e.target.value)}
-                className="h-9 w-full rounded-lg border border-slate-200 px-3 text-sm"
-              />
-              <datalist id="ec-categories">
-                {categoryOptions.filter((c) => c !== 'Tất cả').map((c) => (
-                  <option key={c} value={c} />
+              <select
+                value={prodCategoryId}
+                onChange={(e) =>
+                  setProdCategoryId(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="">-- Chọn danh mục --</option>
+                {adminCategories.map((c) => (
+                  <option key={c.category_id} value={c.category_id}>
+                    {c.name}
+                    {!c.is_active ? ' (Đang ẩn)' : ''}
+                  </option>
                 ))}
-              </datalist>
+              </select>
+              {onOpenCategories ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProductModalOpen(false);
+                    onOpenCategories();
+                  }}
+                  className="mt-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+                >
+                  Chưa có danh mục? Thêm ở tab Danh mục
+                </button>
+              ) : null}
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

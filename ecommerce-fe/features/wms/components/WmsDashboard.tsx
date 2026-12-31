@@ -7,7 +7,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   ClipboardList,
+  Edit3,
   Eye,
+  LayoutGrid,
   Package,
   PackageCheck,
   RefreshCcw,
@@ -30,6 +32,7 @@ import {
 } from '@/features/wms/api';
 import { listOrders } from '@/features/order/api';
 import { ProductManager } from '@/features/wms/components/ProductManager';
+import { CategoryManager } from '@/features/wms/components/CategoryManager';
 import { VoucherManager } from '@/features/wms/components/VoucherManager';
 import { UserManager } from '@/features/wms/components/UserManager';
 import type { WmsOrderItem } from '@/features/wms/types';
@@ -53,6 +56,7 @@ type WmsTab =
   | 'RETURN_PENDING'
   | 'CONFLICT'
   | 'SKU_IMAGES'
+  | 'CATEGORIES'
   | 'VOUCHERS'
   | 'USERS';
 
@@ -65,6 +69,7 @@ const WMS_TABS: Array<{ key: WmsTab; label: string; roles?: string[] }> = [
   { key: 'RETURN_PENDING', label: 'Chờ nhập hoàn kho' },
   { key: 'CONFLICT', label: 'Xung đột TT (EX-04)', roles: ['WAREHOUSE', 'ADMIN'] },
   { key: 'SKU_IMAGES', label: 'Quản lý sản phẩm & ảnh', roles: ['SELLER', 'ADMIN'] },
+  { key: 'CATEGORIES', label: 'Danh mục', roles: ['SELLER', 'ADMIN'] },
   { key: 'VOUCHERS', label: 'Quản lý Voucher', roles: ['SELLER', 'ADMIN'] },
   { key: 'USERS', label: 'Người dùng & COD', roles: ['ADMIN'] },
 ];
@@ -384,7 +389,7 @@ export function WmsDashboard() {
               setPage(1);
             }}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-              !['SKU_IMAGES', 'VOUCHERS', 'USERS'].includes(tab)
+              !['SKU_IMAGES', 'CATEGORIES', 'VOUCHERS', 'USERS'].includes(tab)
                 ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
@@ -408,6 +413,24 @@ export function WmsDashboard() {
             >
               <Package className="h-3.5 w-3.5" />
               Sản phẩm &amp; ảnh
+            </button>
+          ) : null}
+
+          {['SELLER', 'ADMIN'].includes(user.role) ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTab('CATEGORIES');
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                tab === 'CATEGORIES'
+                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Danh mục
             </button>
           ) : null}
 
@@ -449,11 +472,11 @@ export function WmsDashboard() {
         </div>
 
         {/* Tầng 2: Bộ lọc trạng thái đơn (chỉ hiện khi ở phân hệ Đơn hàng kho) */}
-        {!['SKU_IMAGES', 'VOUCHERS', 'USERS'].includes(tab) ? (
+        {!['SKU_IMAGES', 'CATEGORIES', 'VOUCHERS', 'USERS'].includes(tab) ? (
           <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs">
             {WMS_TABS.filter(
               (t) =>
-                !['SKU_IMAGES', 'VOUCHERS', 'USERS'].includes(t.key) &&
+                !['SKU_IMAGES', 'CATEGORIES', 'VOUCHERS', 'USERS'].includes(t.key) &&
                 (!t.roles || t.roles.includes(user.role))
             ).map((t) => (
               <button
@@ -477,7 +500,9 @@ export function WmsDashboard() {
       </div>
 
       {tab === 'SKU_IMAGES' ? (
-        <ProductManager />
+        <ProductManager onOpenCategories={() => setTab('CATEGORIES')} />
+      ) : tab === 'CATEGORIES' ? (
+        <CategoryManager />
       ) : tab === 'VOUCHERS' ? (
         <VoucherManager />
       ) : tab === 'USERS' ? (

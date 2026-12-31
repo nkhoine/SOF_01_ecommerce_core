@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, LayoutGrid, Search, ShieldCheck, Truck, Zap } from 'lucide-react';
+import { AlertTriangle, LayoutGrid, Search } from 'lucide-react';
 import { listCategories, listProducts } from '@/features/catalog/api';
 import { PRODUCT_CATEGORIES } from '@/lib/constants';
 import type { ApiPagination, ProductListItem } from '@/lib/api-types';
@@ -12,6 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { ProductImage } from '@/components/ProductImage';
 import { EmptyState, LoadingSpinner } from '@/components/Feedback';
 import { Modal } from '@/components/Modal';
+import { Button, Card, CrosshairFrame, Input } from '@/components/ui';
 
 export function CatalogView() {
   const router = useRouter();
@@ -100,195 +101,275 @@ export function CatalogView() {
   };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       {denied === 'wms' ? (
-        <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+        <div className="mb-6 flex items-center gap-2.5 rounded-[8px] border border-warning/30 bg-warning/5 px-4 py-3 text-sm text-warning">
+          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
           <span>Tài khoản BUYER không có quyền truy cập cổng Kho WMS.</span>
         </div>
       ) : null}
 
-      <section className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-sky-700 px-6 py-7 text-white shadow-sm sm:px-8">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-              <Zap className="h-3.5 w-3.5" /> Đặt hàng chuẩn ACID • Giữ chỗ tồn kho 15 phút
-            </p>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+      {/* 01 — Hero (Asymmetric Grid 7/5) */}
+      <CrosshairFrame allCorners className="mb-8">
+        <Card className="grid grid-cols-1 overflow-hidden md:grid-cols-12">
+          <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7 md:border-r md:border-line">
+            <div className="flex items-center gap-2">
+              <span className="bp-index text-accent">01</span>
+              <span className="h-px w-6 bg-line" />
+              <span className="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
+                Catalog
+              </span>
+            </div>
+
+            <h1 className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
               Cửa hàng E-Commerce Core
             </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-indigo-100">
-              Chọn biến thể SKU, áp voucher đơn hàng & vận chuyển, kiểm chứng đầy đủ ngoại lệ EX-01 đến EX-07.
+            <p className="mt-2 max-w-md text-base text-ink-muted">
+              Chọn sản phẩm, áp voucher và đặt hàng nhanh.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-2">
-            <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
-              <span>Chống oversell &amp; Idempotency</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
-              <Truck className="h-4 w-4 shrink-0 text-amber-300" />
-              <span>4 hãng vận chuyển 3PL</span>
-            </div>
+
+          <div className="bp-grid-bg relative flex items-center justify-center border-t border-line p-6 md:col-span-5 md:border-t-0">
+            <svg
+              viewBox="0 0 260 200"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-44 w-full max-w-[260px]"
+              aria-hidden="true"
+            >
+              {/* Minimalist Isometric Package Blueprint (1.5px stroke) */}
+              <path
+                d="M130 28L212 72V150L130 192L48 150V72L130 28Z"
+                fill="#FFFFFF"
+                stroke="#09090B"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M48 72L130 114L212 72"
+                stroke="#09090B"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M130 114V192"
+                stroke="#09090B"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M89 50L171 92"
+                stroke="#1D4ED8"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+              <path
+                d="M171 50L89 92"
+                stroke="#1D4ED8"
+                strokeWidth="1.5"
+                strokeOpacity="0.45"
+              />
+              <circle cx="130" cy="28" r="3" fill="#1D4ED8" />
+              <circle cx="212" cy="72" r="3" fill="#09090B" />
+              <circle cx="48" cy="72" r="3" fill="#09090B" />
+              <circle cx="130" cy="114" r="3.5" fill="#1D4ED8" />
+            </svg>
           </div>
-        </div>
-      </section>
+        </Card>
+      </CrosshairFrame>
 
-      <section className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => {
-                setCategory(cat);
-                setPage(1);
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                category === cat
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setCatModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            Xem tất cả ({Math.max(0, categories.length - 1)})
-          </button>
+      {/* 02 — Filter & Search Bar */}
+      <section className="mb-8">
+        <div className="mb-3 flex items-center gap-2">
+          <span className="bp-index text-accent">02</span>
+          <span className="h-px w-6 bg-line" />
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
+            Bộ lọc danh mục
+          </span>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex gap-2 lg:w-72">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm tên sản phẩm..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="h-9 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white hover:bg-slate-800"
-          >
-            Lọc
-          </button>
-        </form>
-      </section>
-
-      {loading ? (
-        <LoadingSpinner label="Đang tải danh sách sản phẩm..." />
-      ) : errorMsg ? (
-        <EmptyState
-          title="Không tải được sản phẩm"
-          description={errorMsg}
-          action={
-            <button
-              type="button"
-              onClick={() => setPage(1)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-            >
-              Thử lại
-            </button>
-          }
-        />
-      ) : items.length === 0 ? (
-        <EmptyState
-          title="Không tìm thấy sản phẩm phù hợp"
-          description="Thử xóa bộ lọc danh mục hoặc tìm với từ khóa khác."
-          action={
-            <button
-              type="button"
-              onClick={() => {
-                setKeyword('');
-                setAppliedKeyword('');
-                setCategory('Tất cả');
-                setPage(1);
-                router.replace('/');
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Xem tất cả sản phẩm
-            </button>
-          }
-        />
-      ) : (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((product) => {
-              const samePrice = product.min_sale_price === product.max_sale_price;
+        <Card className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            {categories.map((cat) => {
+              const active = category === cat;
               return (
-                <Link
-                  key={product.product_id}
-                  href={`/products/${product.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setCategory(cat);
+                    setPage(1);
+                  }}
+                  className={`rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
+                    active
+                      ? 'border-ink bg-accent text-white'
+                      : 'border-line bg-canvas text-ink-muted hover:border-ink/40 hover:text-ink'
+                  }`}
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden border-b border-slate-100">
-                    <ProductImage
-                      src={product.thumbnail_url}
-                      alt={product.product_name}
-                      seed={product.product_id}
-                    />
-                    {product.category_name ? (
-                      <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 shadow-xs backdrop-blur-sm">
-                        {product.category_name}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-4">
-                    <h2 className="line-clamp-2 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
-                      {product.product_name}
-                    </h2>
-                    {product.description ? (
-                      <p className="mt-1 line-clamp-2 text-xs text-slate-500">
-                        {product.description}
-                      </p>
-                    ) : null}
-
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-                      <div>
-                        {samePrice ? (
-                          <MoneyText
-                            amount={product.min_sale_price}
-                            className="text-base font-bold text-indigo-700"
-                          />
-                        ) : (
-                          <span className="text-sm font-bold text-indigo-700">
-                            <MoneyText amount={product.min_sale_price} className="font-bold text-indigo-700" />
-                            {' – '}
-                            <MoneyText amount={product.max_sale_price} className="font-bold text-indigo-700" />
-                          </span>
-                        )}
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                          product.total_available_stock > 0
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-rose-50 text-rose-700'
-                        }`}
-                      >
-                        {product.total_available_stock > 0
-                          ? `Còn ${product.total_available_stock}`
-                          : 'Hết hàng'}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                  {cat}
+                </button>
               );
             })}
+            <Button
+              variant="secondary"
+              size="sm"
+              tactile={false}
+              onClick={() => setCatModalOpen(true)}
+              className="border border-accent/30 bg-accent/5 text-accent hover:bg-accent/10"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="font-mono tabular-nums">
+                Xem tất cả ({Math.max(0, categories.length - 1)})
+              </span>
+            </Button>
           </div>
 
-          <Pagination pagination={pagination} onPageChange={(p) => setPage(p)} />
-        </>
-      )}
+          <form onSubmit={handleSearchSubmit} className="flex gap-2 lg:w-80">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                strokeWidth={1.75}
+              />
+              <Input
+                type="search"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="Tìm tên sản phẩm..."
+                className="h-9 pl-9"
+              />
+            </div>
+            <Button type="submit" size="sm" className="h-9 px-4">
+              Lọc
+            </Button>
+          </form>
+        </Card>
+      </section>
+
+      {/* 03 — Product Grid */}
+      <section>
+        <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
+          <div className="flex items-center gap-2">
+            <span className="bp-index text-accent">03</span>
+            <span className="h-px w-6 bg-line" />
+            <span className="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
+              Danh sách sản phẩm
+            </span>
+          </div>
+          {!loading && !errorMsg && items.length > 0 ? (
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
+              {items.length} hiển thị
+            </span>
+          ) : null}
+        </div>
+
+        {loading ? (
+          <LoadingSpinner label="Đang tải danh sách sản phẩm..." />
+        ) : errorMsg ? (
+          <EmptyState
+            title="Không tải được sản phẩm"
+            description={errorMsg}
+            action={
+              <Button onClick={() => setPage(1)}>
+                Thử lại
+              </Button>
+            }
+          />
+        ) : items.length === 0 ? (
+          <EmptyState
+            title="Không tìm thấy sản phẩm phù hợp"
+            description="Thử xóa bộ lọc danh mục hoặc tìm với từ khóa khác."
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setKeyword('');
+                  setAppliedKeyword('');
+                  setCategory('Tất cả');
+                  setPage(1);
+                  router.replace('/');
+                }}
+              >
+                Xem tất cả sản phẩm
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {items.map((product) => {
+                const samePrice = product.min_sale_price === product.max_sale_price;
+                return (
+                  <Link
+                    key={product.product_id}
+                    href={`/products/${product.slug}`}
+                    className="group flex flex-col overflow-hidden rounded-[8px] border border-line bg-surface transition-colors duration-150 hover:border-accent"
+                  >
+                    <div className="relative aspect-[4/3] overflow-hidden border-b border-line bg-canvas">
+                      <ProductImage
+                        src={product.thumbnail_url}
+                        alt={product.product_name}
+                        seed={product.product_id}
+                      />
+                      {product.category_name ? (
+                        <span className="absolute left-2.5 top-2.5 rounded-[4px] border border-line bg-surface/95 px-2 py-0.5 font-mono text-[11px] font-medium text-ink">
+                          {product.category_name}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <h2 className="line-clamp-2 font-sans text-base font-semibold leading-snug text-ink transition-colors duration-150 group-hover:text-accent">
+                        {product.product_name}
+                      </h2>
+                      {product.description ? (
+                        <p className="mt-1.5 line-clamp-2 text-xs text-ink-muted">
+                          {product.description}
+                        </p>
+                      ) : null}
+
+                      <div className="mt-auto flex items-end justify-between gap-2 border-t border-line pt-3">
+                        <div className="font-mono tabular-nums">
+                          {samePrice ? (
+                            <MoneyText
+                              amount={product.min_sale_price}
+                              className="text-sm font-medium text-ink"
+                            />
+                          ) : (
+                            <span className="text-sm font-medium text-ink">
+                              <MoneyText
+                                amount={product.min_sale_price}
+                                className="font-medium text-ink"
+                              />
+                              {' – '}
+                              <MoneyText
+                                amount={product.max_sale_price}
+                                className="font-medium text-ink"
+                              />
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-[4px] border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
+                            product.total_available_stock > 0
+                              ? 'border-success/25 bg-success/5 text-success'
+                              : 'border-danger/25 bg-danger/5 text-danger'
+                          }`}
+                        >
+                          {product.total_available_stock > 0
+                            ? `Còn ${product.total_available_stock}`
+                            : 'Hết hàng'}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <Pagination pagination={pagination} onPageChange={(p) => setPage(p)} />
+          </>
+        )}
+      </section>
 
       <Modal
         open={catModalOpen}
@@ -309,10 +390,10 @@ export function CatalogView() {
                   setPage(1);
                   setCatModalOpen(false);
                 }}
-                className={`rounded-xl border px-3 py-3 text-center text-xs font-semibold transition ${
+                className={`rounded-[6px] border px-3 py-3 text-center text-xs font-semibold transition-colors duration-150 ${
                   active
-                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
+                    ? 'border-ink bg-accent text-white'
+                    : 'border-line bg-canvas text-ink hover:border-accent hover:text-accent'
                 }`}
               >
                 {cat}

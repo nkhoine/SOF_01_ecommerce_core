@@ -1,19 +1,30 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, Bricolage_Grotesque, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { SiteHeader } from '@/components/SiteHeader';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
+const bricolageGrotesque = Bricolage_Grotesque({
+  variable: '--font-bricolage-grotesque',
+  subsets: ['latin', 'vietnamese'],
+  weight: ['700'],
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+const beVietnamPro = Be_Vietnam_Pro({
+  variable: '--font-be-vietnam-pro',
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-jetbrains-mono',
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500'],
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -25,17 +36,20 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="vi"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bricolageGrotesque.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
+      <body className="min-h-full flex flex-col bg-canvas text-ink font-sans">
         <ToastProvider>
           <AuthProvider>
-            <Suspense fallback={<div className="h-16 border-b border-slate-200 bg-white" />}>
+            <Suspense fallback={<div className="h-16 border-b border-line bg-surface/90 backdrop-blur-[8px]" />}>
               <SiteHeader />
             </Suspense>
             <div className="flex-1">{children}</div>
-            <footer className="mt-12 border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-              E-Commerce Core • Next.js App Router BFF + PHP REST API • MySQL & Redis
+            <footer className="mt-16 border-t border-line bg-surface">
+              <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-ink-muted sm:flex-row sm:px-6">
+                <span className="font-mono tabular-nums">ECOM_CORE // MODERN TECHNICAL BLUEPRINT</span>
+                <span>Next.js App Router BFF • PHP REST API • MySQL & Redis</span>
+              </div>
             </footer>
           </AuthProvider>
         </ToastProvider>

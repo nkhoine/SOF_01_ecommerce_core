@@ -302,13 +302,14 @@ final class ProductRepository
     public function createProduct(PDO $pdo, array $data): int
     {
         $stmt = $pdo->prepare(
-            'INSERT INTO products (product_name, slug, category_name, description, status)
-             VALUES (:name, :slug, :cat, :desc, :status)'
+            'INSERT INTO products (product_name, slug, category_name, category_id, description, status)
+             VALUES (:name, :slug, :cat, :cat_id, :desc, :status)'
         );
         $stmt->execute([
             ':name'   => $data['product_name'],
             ':slug'   => $data['slug'],
             ':cat'    => $data['category_name'],
+            ':cat_id' => $data['category_id'] ?? null,
             ':desc'   => $data['description'],
             ':status' => $data['status'],
         ]);
@@ -397,6 +398,133 @@ final class ProductRepository
     {
         $stmt = $pdo->prepare('UPDATE inventory SET on_hand = :on_hand WHERE sku_id = :sid');
         $stmt->execute([':on_hand' => $onHand, ':sid' => $skuId]);
+    }
+
+    /**
+     * Tìm sản phẩm tương tự theo Phương án 2:
+     * 1. Ưu tiên cùng category_name và còn hàng
+     * 2. Chấm điểm trùng từ khóa trong product_name (loại stopword)
+     * 3. Tie-breaker: còn hàng > độ gần giá > product_id DESC
+     * 4. Fallback: bù thêm sản phẩm ACTIVE còn hàng khác danh mục nếu chưa đủ $limit
+     *
+     * @return array<int, array>
+     */
+    public function findRelated(
+        int $productId,
+        ?string $categoryName,
+        string $productName,
+        int $currentMinPrice,
+        int $limit = 4
+    ): array {
+        $pdo = Database::connection();
+        $sql = "SELECT
+                    p.product_id,
+                    p.product_name,
+                    p.slug,
+                    p.category_name,
+                    p.description,
+                    p.status,
+                    MIN(CASE WHEN s.status = 'ACTIVE' THEN s.sale_price END) AS min_sale_price,
+                    MAX(CASE WHEN s.status = 'ACTIVE' THEN s.sale_price END) AS max_sale_price,
+                    MIN(CASE WHEN s.status = 'ACTIVE' THEN s.thumbnail_url END) AS thumbnail_url,
+                    COALESCE(SUM(CASE WHEN s.status = 'ACTIVE' THEN i.available_stock ELSE 0 END), 0) AS total_available_stock
+                FROM products p
+                LEFT JOIN product_skus s ON s.product_id = p.product_id
+                LEFT JOIN inventory i ON i.sku_id = s.sku_id
+                WHERE p.status = 'ACTIVE' AND p.product_id != :current_id
+                GROUP BY p.product_id";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->bindValue(':current_id', $productId, PDO::PARAM_INT);
+        $stmt->execute();
+        $candidates = $stmt->fetchAll();
+
+        if ($candidates === []) {
+            return [];
+        }
+
+        $targetKeywords = self::extractKeywords($productName);
+        $normTargetCat = $categoryName !== null ? mb_strtolower(trim($categoryName), 'UTF-8') : '';
+
+        $sameCat = [];
+        $otherCat = [];
+
+        foreach ($candidates as $row) {
+            $rowCat = $row['category_name'] !== null ? mb_strtolower(trim((string)$row['category_name']), 'UTF-8') : '';
+            $isSameCat = $normTargetCat !== '' && $rowCat === $normTargetCat;
+            $inStock = (int)$row['total_available_stock'] > 0 ? 1 : 0;
+            $rowKeywords = self::extractKeywords((string)$row['product_name']);
+            $keywordMatches = count(array_intersect($targetKeywords, $rowKeywords));
+            $rowMinPrice = $row['min_sale_price'] !== null ? (int)round((float)$row['min_sale_price']) : 0;
+            $priceDiff = abs($rowMinPrice - $currentMinPrice);
+
+            $entry = [
+                'row'             => $row,
+                'in_stock'        => $inStock,
+                'keyword_matches' => $keywordMatches,
+                'price_diff'      => $priceDiff,
+                'product_id'      => (int)$row['product_id'],
+            ];
+
+            if ($isSameCat) {
+                $sameCat[] = $entry;
+            } else {
+                $otherCat[] = $entry;
+            }
+        }
+
+        $sorter = static function (array $a, array $b): int {
+            if ($a['keyword_matches'] !== $b['keyword_matches']) {
+                return $b['keyword_matches'] <=> $a['keyword_matches'];
+            }
+            if ($a['in_stock'] !== $b['in_stock']) {
+                return $b['in_stock'] <=> $a['in_stock'];
+            }
+            if ($a['price_diff'] !== $b['price_diff']) {
+                return $a['price_diff'] <=> $b['price_diff'];
+            }
+            return $b['product_id'] <=> $a['product_id'];
+        };
+
+        usort($sameCat, $sorter);
+        usort($otherCat, $sorter);
+
+        $selected = array_slice($sameCat, 0, $limit);
+        if (count($selected) < $limit) {
+            $needed = $limit - count($selected);
+            $fallback = array_values(array_filter($otherCat, static fn(array $e): bool => $e['in_stock'] === 1));
+            $selected = array_merge($selected, array_slice($fallback, 0, $needed));
+        }
+
+        return array_map(static fn(array $e): array => $e['row'], $selected);
+    }
+
+    /**
+     * @return string[]
+     */
+    private static function extractKeywords(string $text): array
+    {
+        static $stopwords = [
+            'và', 'va', 'cho', 'của', 'cua', 'với', 'voi', 'các', 'cac', 'là', 'la',
+            'có', 'co', 'trong', 'một', 'mot', 'những', 'nhung', 'từ', 'tu', 'đến', 'den',
+            'the', 'with', 'for', 'and', 'from', 'new', 'in', 'of', 'to', 'a', 'an',
+        ];
+
+        $lower = mb_strtolower($text, 'UTF-8');
+        $clean = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $lower) ?? $lower;
+        $tokens = preg_split('/\s+/u', trim($clean)) ?: [];
+
+        $keywords = [];
+        foreach ($tokens as $tok) {
+            if (mb_strlen($tok, 'UTF-8') < 2) {
+                continue;
+            }
+            if (in_array($tok, $stopwords, true)) {
+                continue;
+            }
+            $keywords[$tok] = true;
+        }
+        return array_keys($keywords);
     }
 
     public function findSkuWithInventoryById(int $skuId, ?PDO $pdo = null): ?array

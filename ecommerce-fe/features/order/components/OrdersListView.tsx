@@ -72,12 +72,7 @@ export function OrdersListView() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Đơn hàng</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Theo dõi trạng thái xử lý, thanh toán, vận chuyển và lịch sử hoàn tiền.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Đơn hàng</h1>
       </div>
 
       <div className="mb-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xs">
@@ -117,7 +112,7 @@ export function OrdersListView() {
               type="search"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm theo mã đơn ORD-... hoặc mã vận đơn..."
+              placeholder="Mã đơn hoặc mã vận đơn..."
               className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
             />
           </div>
@@ -137,7 +132,7 @@ export function OrdersListView() {
           }}
           className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
         >
-          <option value="">Tất cả phương thức TT</option>
+          <option value="">Tất cả thanh toán</option>
           <option value="VNPAY">VNPay</option>
           <option value="MOMO">MoMo</option>
           <option value="ZALOPAY">ZaloPay</option>

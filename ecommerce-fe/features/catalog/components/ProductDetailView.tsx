@@ -4,11 +4,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Box, Check, Minus, Plus, Scale, ShoppingCart, Zap } from 'lucide-react';
-import { getProductDetail } from '@/features/catalog/api';
+import { getProductDetail, getRelatedProducts } from '@/features/catalog/api';
 import { addCartItem } from '@/features/cart/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
-import type { ProductDetail, ProductSku } from '@/lib/api-types';
+import type { ProductDetail, ProductListItem, ProductSku } from '@/lib/api-types';
 import { CHECKOUT_STORAGE_KEY } from '@/lib/constants';
 import { formatVariantAttributes } from '@/lib/format';
 import { ApiClientError } from '@/lib/http';
@@ -27,6 +27,8 @@ export function ProductDetailView({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<ProductListItem[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +54,30 @@ export function ProductDetailView({ slug }: { slug: string }) {
       active = false;
     };
   }, [slug]);
+
+  useEffect(() => {
+    if (!product) {
+      setRelatedProducts([]);
+      return;
+    }
+    let active = true;
+    setRelatedLoading(true);
+    getRelatedProducts(product.product_id, 4)
+      .then((res) => {
+        if (!active) return;
+        setRelatedProducts(res.data.items ?? []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRelatedProducts([]);
+      })
+      .finally(() => {
+        if (active) setRelatedLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product]);
 
   const selectedSku: ProductSku | null = useMemo(() => {
     if (!product || !selectedSkuId) return null;
@@ -339,6 +365,67 @@ export function ProductDetailView({ slug }: { slug: string }) {
           ) : null}
         </div>
       </div>
+
+      {relatedLoading || relatedProducts.length > 0 ? (
+        <section className="mt-10">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold tracking-tight text-slate-900">
+              Sản phẩm tương tự
+            </h2>
+          </div>
+
+          {relatedLoading ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white"
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {relatedProducts.map((item) => (
+                <Link
+                  key={item.product_id}
+                  href={`/products/${encodeURIComponent(item.slug)}`}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:border-indigo-300 hover:shadow-md"
+                >
+                  <div className="relative aspect-square overflow-hidden border-b border-slate-100 bg-slate-50">
+                    <ProductImage
+                      src={item.thumbnail_url}
+                      alt={item.product_name}
+                      seed={item.product_id}
+                      className="h-full w-full transition duration-300 group-hover:scale-105"
+                    />
+                    {item.total_available_stock <= 0 ? (
+                      <span className="absolute right-2.5 top-2.5 rounded-full bg-rose-600/90 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                        Hết hàng
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-1 flex-col p-3.5">
+                    {item.category_name ? (
+                      <span className="mb-1 text-[11px] font-medium text-indigo-600">
+                        {item.category_name}
+                      </span>
+                    ) : null}
+                    <h3 className="line-clamp-2 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+                      {item.product_name}
+                    </h3>
+                    <div className="mt-auto pt-2.5">
+                      <MoneyText
+                        amount={item.min_sale_price}
+                        className="text-sm font-bold text-indigo-700"
+                      />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
     </main>
   );
 }

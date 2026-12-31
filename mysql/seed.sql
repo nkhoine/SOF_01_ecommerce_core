@@ -395,3 +395,29 @@ INSERT INTO order_status_histories (order_id, from_status, to_status, actor_type
 (22, 'PENDING_PAYMENT', 'PAID', 'PAYMENT_GATEWAY', 'MOMO', 'MoMo IPN Verified', 'seed-corr-22-2', NOW() - INTERVAL 6 DAY + INTERVAL 2 MINUTE),
 (22, 'PAID', 'CANCELLED', 'BUYER', '9', 'Khách tự hủy đơn PAID trước khi đóng gói', 'seed-corr-22-3', NOW() - INTERVAL 6 DAY + INTERVAL 10 MINUTE),
 (22, 'CANCELLED', 'REFUNDED', 'PAYMENT_GATEWAY', 'MOMO', 'Hoàn tiền về ví MoMo thành công', 'seed-corr-22-4', NOW() - INTERVAL 5 DAY);
+
+
+-- 1. Đổi collation bảng categories cho khớp với products
+ALTER TABLE categories
+  CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- 2. Chạy lại lệnh đồng bộ category_id
+UPDATE products p
+INNER JOIN categories c ON c.name = TRIM(p.category_name)
+SET p.category_id = c.category_id
+WHERE p.category_name IS NOT NULL AND TRIM(p.category_name) <> '';
+
+-- 3. Thêm cột category_id vào bảng products + khóa ngoại
+ALTER TABLE products
+    ADD COLUMN category_id BIGINT UNSIGNED NULL AFTER category_name,
+    ADD KEY idx_products_category_id (category_id),
+    ADD CONSTRAINT fk_products_category
+        FOREIGN KEY (category_id) REFERENCES categories (category_id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE;
+
+-- 4. Đồng bộ category_id cho các sản phẩm cũ
+UPDATE products p
+INNER JOIN categories c ON c.name = TRIM(p.category_name)
+SET p.category_id = c.category_id
+WHERE p.category_name IS NOT NULL AND TRIM(p.category_name) <> '';

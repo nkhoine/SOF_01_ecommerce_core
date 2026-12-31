@@ -3,12 +3,14 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Config;
 use App\Core\JsonResponse;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Validator;
 use App\Services\FulfillmentService;
 use App\Services\PaymentService;
+use App\Support\ErrorCatalog;
 
 final class WebhookController
 {
@@ -40,6 +42,49 @@ final class WebhookController
         }
 
         return Response::success($result, 200, $request->correlationId);
+    }
+
+    public function sepay(Request $request): JsonResponse
+    {
+        $expectedKey = Config::get('SEPAY_API_KEY', '');
+        $authHeader  = trim((string)($request->header('authorization') ?? ''));
+
+        if ($expectedKey === '' || !hash_equals('Apikey ' . $expectedKey, $authHeader)) {
+            error_log("[{$request->correlationId}] SePay webhook invalid API Key");
+            throw ErrorCatalog::webhookInvalidSignature('SePay API Key không hợp lệ.');
+        }
+
+        $body = $request->body;
+        if (strtolower((string)($body['transferType'] ?? '')) !== 'in') {
+            return Response::raw(['success' => true, 'ignored' => true, 'reason' => 'not_incoming'], 200);
+        }
+
+        $content = (string)($body['content'] ?? '');
+        $orderCode = null;
+        if (preg_match('/ORD-(\d{8})-([0-9A-F]{6})/i', $content, $m)) {
+            $orderCode = strtoupper("ORD-{$m[1]}-{$m[2]}");
+        } elseif (preg_match('/ORD(\d{8})([0-9A-F]{6})/i', $content, $m)) {
+            $orderCode = strtoupper("ORD-{$m[1]}-{$m[2]}");
+        }
+
+        if ($orderCode === null) {
+            error_log("[{$request->correlationId}] SePay webhook order_code not found in content={$content}");
+            return Response::raw(['success' => true, 'ignored' => true, 'reason' => 'order_code_not_found'], 200);
+        }
+
+        $canonical = [
+            'provider'         => 'SEPAY',
+            'merchant_txn_ref' => (string)($body['referenceCode'] ?? $body['id'] ?? ''),
+            'provider_txn_ref' => (string)($body['id'] ?? $body['referenceCode'] ?? ''),
+            'order_code'       => $orderCode,
+            'amount'           => (int)($body['transferAmount'] ?? 0),
+            'txn_type'         => 'CHARGE',
+            'status'           => 'SUCCESS',
+            'paid_at'          => $body['transactionDate'] ?? null,
+        ];
+
+        $result = $this->payments->handlePaymentWebhook('SEPAY', $canonical, $body, $request->correlationId);
+        return Response::raw(['success' => true, 'data' => $result], 200);
     }
 
     public function shipping(Request $request, array $params): JsonResponse

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { KeyRound, Loader2, LogIn, ShieldCheck } from 'lucide-react';
+import { KeyRound, Loader2, LogIn } from 'lucide-react';
 import { loginWithBff } from '@/features/auth/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
@@ -62,15 +62,9 @@ export function LoginForm() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-6">
           <div className="mb-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
-              <ShieldCheck className="h-3.5 w-3.5" /> Cookie HttpOnly • Bảo mật JWT
-            </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-              Đăng nhập hệ thống
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Đăng nhập
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              JWT được cất an toàn trong cookie HttpOnly bởi Next.js BFF, không lưu vào localStorage.
-            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">

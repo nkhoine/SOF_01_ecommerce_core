@@ -18,10 +18,22 @@ export interface AdminSku {
   status: CatalogStatus;
 }
 
+export interface AdminCategory {
+  category_id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  is_active: boolean;
+  product_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AdminProduct {
   product_id: number;
   product_name: string;
   slug: string;
+  category_id: number | null;
   category_name: string | null;
   description: string | null;
   status: CatalogStatus;
@@ -44,6 +56,7 @@ export interface CreateSkuInput {
 export interface CreateProductInput {
   product_name: string;
   slug?: string;
+  category_id?: number | null;
   category_name?: string | null;
   description?: string | null;
   status?: CatalogStatus;
@@ -53,6 +66,7 @@ export interface CreateProductInput {
 export interface UpdateProductInput {
   product_name?: string;
   slug?: string;
+  category_id?: number | null;
   category_name?: string | null;
   description?: string | null;
   status?: CatalogStatus;
@@ -124,6 +138,44 @@ export function updateAdminSku(skuId: number, payload: UpdateSkuInput) {
 export function deleteAdminSku(skuId: number) {
   return apiFetch<{ sku_id: number; status: CatalogStatus; soft_deleted: boolean }>(
     `/admin/skus/${skuId}`,
+    { method: 'DELETE' }
+  );
+}
+
+export function listAdminCategories() {
+  return apiFetch<{ items: AdminCategory[] }>('/admin/categories');
+}
+
+export function createAdminCategory(payload: {
+  name: string;
+  slug?: string;
+  description?: string | null;
+  is_active?: boolean;
+}) {
+  return apiFetch<AdminCategory>('/admin/categories', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function updateAdminCategory(
+  categoryId: number,
+  payload: {
+    name?: string;
+    slug?: string;
+    description?: string | null;
+    is_active?: boolean;
+  }
+) {
+  return apiFetch<AdminCategory>(`/admin/categories/${categoryId}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export function deleteAdminCategory(categoryId: number) {
+  return apiFetch<{ category_id: number; deleted: boolean }>(
+    `/admin/categories/${categoryId}`,
     { method: 'DELETE' }
   );
 }
