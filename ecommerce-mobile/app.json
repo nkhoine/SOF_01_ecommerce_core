@@ -8,12 +8,14 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "bundleIdentifier": "com.ecomcore.buyer",
       "supportsTablet": true,
       "infoPlist": {
         "NSPhotoLibraryAddUsageDescription": "Ứng dụng cần quyền lưu ảnh mã QR thanh toán vào thư viện ảnh."
       }
     },
     "android": {
+      "package": "com.ecomcore.buyer",
       "adaptiveIcon": {
         "backgroundColor": "#F97316"
       },
@@ -25,6 +27,14 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
       [
         "expo-media-library",
         {
