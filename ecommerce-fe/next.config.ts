@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async rewrites() {
+    const beBase = (process.env.BE_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
+    return [
+      {
+        source: "/uploads/:path*",
+        destination: `${beBase}/uploads/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

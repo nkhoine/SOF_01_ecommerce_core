@@ -25,6 +25,7 @@ ecommerce-fe/
 │   ├── auth/                   # AuthProvider, LoginForm, RegisterForm, ProfileView
 │   ├── catalog/                # CatalogView, ProductDetailView, admin-api
 │   ├── cart/                   # CartView (xử lý cảnh báo hết/thiếu hàng EX-01)
+│   ├── chat/                   # Trợ lý chat hỗ trợ người dùng (chat-engine, tools, UI)
 │   ├── checkout/               # CheckoutForm, CheckoutModals, VoucherPickerModal
 │   ├── order/                  # OrdersListView, OrderDetail
 │   ├── payment/                # MockGatewayView, SePayQrView, PaymentReturnView, usePaymentPolling

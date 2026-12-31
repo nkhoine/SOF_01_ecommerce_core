@@ -129,52 +129,13 @@ export function CatalogView() {
             </p>
           </div>
 
-          <div className="bp-grid-bg relative flex items-center justify-center border-t border-line p-6 md:col-span-5 md:border-t-0">
-            <svg
-              viewBox="0 0 260 200"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-44 w-full max-w-[260px]"
-              aria-hidden="true"
-            >
-              {/* Minimalist Isometric Package Blueprint (1.5px stroke) */}
-              <path
-                d="M130 28L212 72V150L130 192L48 150V72L130 28Z"
-                fill="#FFFFFF"
-                stroke="#09090B"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M48 72L130 114L212 72"
-                stroke="#09090B"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M130 114V192"
-                stroke="#09090B"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M89 50L171 92"
-                stroke="#1D4ED8"
-                strokeWidth="1.5"
-                strokeDasharray="4 3"
-              />
-              <path
-                d="M171 50L89 92"
-                stroke="#1D4ED8"
-                strokeWidth="1.5"
-                strokeOpacity="0.45"
-              />
-              <circle cx="130" cy="28" r="3" fill="#1D4ED8" />
-              <circle cx="212" cy="72" r="3" fill="#09090B" />
-              <circle cx="48" cy="72" r="3" fill="#09090B" />
-              <circle cx="130" cy="114" r="3.5" fill="#1D4ED8" />
-            </svg>
-          </div>
+<div className="relative min-h-[220px] overflow-hidden border-t border-line md:col-span-5 md:border-t-0">
+  <img
+    src="/images/hero-banner.png"
+    alt="Cửa hàng E-Commerce Core"
+    className="h-full w-full object-cover"
+  />
+</div>
         </Card>
       </CrosshairFrame>
 

@@ -5,6 +5,7 @@ import './globals.css';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ChatbotWidget } from '@/features/chat/components/ChatbotWidget';
 
 const bricolageGrotesque = Bricolage_Grotesque({
   variable: '--font-bricolage-grotesque',
@@ -51,6 +52,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
                 <span>Next.js App Router BFF • PHP REST API • MySQL & Redis</span>
               </div>
             </footer>
+            <Suspense fallback={null}>
+              <ChatbotWidget />
+            </Suspense>
           </AuthProvider>
         </ToastProvider>
       </body>

@@ -1,6 +1,6 @@
 # Tài liệu đặc tả hệ thống (`docs/`)
 
-Thư mục lưu trữ bộ tài liệu đặc tả nghiệp vụ và kỹ thuật gốc (Phiên bản 1.0) làm chuẩn đối chiếu cho toàn bộ quá trình phát triển Backend (`BE/`), Frontend (`ecommerce-fe/`), cơ sở dữ liệu (`mysql/`) và kiểm thử nghiệm thu (UAT).
+Thư mục lưu trữ bộ tài liệu đặc tả nghiệp vụ và kỹ thuật gốc (Phiên bản 1.0) làm chuẩn đối chiếu cho toàn bộ quá trình phát triển Backend (`BE/`), Web Frontend (`ecommerce-fe/`), Mobile App (`ecommerce-mobile/`), cơ sở dữ liệu (`mysql/`) và kiểm thử nghiệm thu (UAT).
 
 ---
 

@@ -87,7 +87,7 @@ Kiểm tra trạng thái DB & Redis: `GET http://localhost:8000/api/v1/health`
 | **Cart** | `GET`, `POST` | `/cart`, `/cart/items` | Auth, `BUYER` |
 | | `PATCH`, `DELETE` | `/cart/items/{cart_item_id}` | Auth, `BUYER` |
 | **Checkout** | `POST` | `/checkout/validate`, `/checkout/preview` | Auth, `BUYER` |
-| | `GET` | `/vouchers/available` | Auth, `BUYER` |
+| | `GET` | `/vouchers/available?order_merchandise_amount=<int>[&sku_ids=...]` | Auth, `BUYER` |
 | **Orders** | `POST` | `/orders` | Auth, `BUYER`, RateLimit, Idempotency |
 | | `GET` | `/orders`, `/orders/{order_code}` | Auth |
 | | `POST` | `/orders/{order_code}/cancel` | Auth, `BUYER`, Idempotency |
